@@ -1,0 +1,116 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="FEM">
+      <UniqueIdentifier>{fb40050d-cecc-4ac3-b1d4-7a73447c477f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="MISC">
+      <UniqueIdentifier>{47b763e8-5d62-4591-bb88-fb8dfa8a28b1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="OCTREE">
+      <UniqueIdentifier>{4ce35033-8f2f-4fa8-9385-d971058286ab}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="AUXILIARY">
+      <UniqueIdentifier>{217609aa-3727-4c25-b81e-da161b7089af}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="INFRASTRUCTURE">
+      <UniqueIdentifier>{df6d08c9-1166-4c84-ac21-b3980cfb6848}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="SURFACES">
+      <UniqueIdentifier>{1997f593-b5ef-445a-a5de-61391128be55}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="MESH">
+      <UniqueIdentifier>{1cb5b5f6-a95e-48b9-86d2-385dabdfba21}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TMesh3D.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="VirtMatrixThreads.cpp">
+      <Filter>FEM</Filter>
+    </ClCompile>
+    <ClCompile Include="FEMVirtMatrix.cpp">
+      <Filter>FEM</Filter>
+    </ClCompile>
+    <ClCompile Include="Allocator.cpp">
+      <Filter>FEM</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\strings.cpp">
+      <Filter>AUXILIARY</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\export.cpp">
+      <Filter>AUXILIARY</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\memory.cpp">
+      <Filter>AUXILIARY</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\tmisc.cpp">
+      <Filter>INFRASTRUCTURE</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\ttriangles.cpp">
+      <Filter>SURFACES</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\tbasesurface.cpp">
+      <Filter>SURFACES</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\MarchingCubes.cpp">
+      <Filter>OCTREE</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\OOctree.cpp">
+      <Filter>OCTREE</Filter>
+    </ClCompile>
+    <ClCompile Include="..\TCAD\obackground.cpp">
+      <Filter>OCTREE</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Allocator.h">
+      <Filter>FEM</Filter>
+    </ClInclude>
+    <ClInclude Include="FEMVirtMatrix.h">
+      <Filter>FEM</Filter>
+    </ClInclude>
+    <ClInclude Include="VirtMatrixThreads.h">
+      <Filter>FEM</Filter>
+    </ClInclude>
+    <ClInclude Include="HexLinear3D.h">
+      <Filter>FEM</Filter>
+    </ClInclude>
+    <ClInclude Include="HexQuadratic3D.h">
+      <Filter>FEM</Filter>
+    </ClInclude>
+    <ClInclude Include="Tensor.h">
+      <Filter>MISC</Filter>
+    </ClInclude>
+    <ClInclude Include="OctreeAndTriangles.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TCAD\Conforming3D.h">
+      <Filter>OCTREE</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TCAD\MarchingCubes.h">
+      <Filter>OCTREE</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TCAD\OCell.h">
+      <Filter>OCTREE</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TCAD\ONode.h">
+      <Filter>OCTREE</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TCAD\OOctree.h">
+      <Filter>OCTREE</Filter>
+    </ClInclude>
+    <ClInclude Include="..\TCAD\obackground.h">
+      <Filter>OCTREE</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
