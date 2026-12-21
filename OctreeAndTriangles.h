@@ -43,7 +43,7 @@ using namespace tcad;
 #define DEBUG_OTRIS
 
 #ifdef NDEBUG
-  //!!!!!!! #undef DEBUG_OTRIS
+  #undef DEBUG_OTRIS
 #endif
 
 /** Make octree from triangles. */

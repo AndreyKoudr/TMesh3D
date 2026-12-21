@@ -121,6 +121,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>Default</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -135,6 +136,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>Default</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -154,7 +156,9 @@
     <ClCompile Include="..\TCAD\tmisc.cpp" />
     <ClCompile Include="..\TCAD\ttriangles.cpp" />
     <ClCompile Include="Allocator.cpp" />
+    <ClCompile Include="Delaunay3D.cpp" />
     <ClCompile Include="FEMVirtMatrix.cpp" />
+    <ClCompile Include="THexes.cpp" />
     <ClCompile Include="TMesh3D.cpp" />
     <ClCompile Include="VirtMatrixThreads.cpp" />
   </ItemGroup>
@@ -166,11 +170,23 @@
     <ClInclude Include="..\TCAD\ONode.h" />
     <ClInclude Include="..\TCAD\OOctree.h" />
     <ClInclude Include="Allocator.h" />
+    <ClInclude Include="BoundaryStitcher.h" />
+    <ClInclude Include="Delaunay3D.h" />
+    <ClInclude Include="Delaunay3DCommon.h" />
+    <ClInclude Include="DualQuadGenerator.h" />
+    <ClInclude Include="EdgeHermiteExtractor.h" />
+    <ClInclude Include="ExportVTKBinary.h" />
+    <ClInclude Include="OctreeTransitionMesher.h" />
+    <ClInclude Include="QEFFastCholesky3D.h" />
     <ClInclude Include="FEMVirtMatrix.h" />
     <ClInclude Include="HexLinear3D.h" />
     <ClInclude Include="HexQuadratic3D.h" />
     <ClInclude Include="OctreeAndTriangles.h" />
+    <ClInclude Include="QEFSolver3D.h" />
+    <ClInclude Include="MeshSDF.h" />
+    <ClInclude Include="TDelaunay3D.h" />
     <ClInclude Include="Tensor.h" />
+    <ClInclude Include="THexes.h" />
     <ClInclude Include="VirtMatrixThreads.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

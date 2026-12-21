@@ -71,6 +71,12 @@
     <ClCompile Include="..\TCAD\obackground.cpp">
       <Filter>OCTREE</Filter>
     </ClCompile>
+    <ClCompile Include="THexes.cpp">
+      <Filter>MESH</Filter>
+    </ClCompile>
+    <ClCompile Include="Delaunay3D.cpp">
+      <Filter>MESH</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Allocator.h">
@@ -111,6 +117,42 @@
     </ClInclude>
     <ClInclude Include="..\TCAD\obackground.h">
       <Filter>OCTREE</Filter>
+    </ClInclude>
+    <ClInclude Include="TDelaunay3D.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="THexes.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="Delaunay3D.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="Delaunay3DCommon.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="QEFSolver3D.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="QEFFastCholesky3D.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="MeshSDF.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="DualQuadGenerator.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="EdgeHermiteExtractor.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="BoundaryStitcher.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="OctreeTransitionMesher.h">
+      <Filter>MESH</Filter>
+    </ClInclude>
+    <ClInclude Include="ExportVTKBinary.h">
+      <Filter>MESH</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
