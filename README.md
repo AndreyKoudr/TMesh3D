@@ -1,4 +1,4 @@
-# TMesh3D - fast 3D mesh
+# TMesh3D (50% - all body fitting written by Google search AI) - fast 3D mesh
 
 Not complete! Under development
 ===============================

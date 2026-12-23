@@ -47,7 +47,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 *******************************************************************************/
 
 /**
-
                         OLD
                         ===
 
@@ -90,6 +89,12 @@ static const std::array<int,8> googleNodes =
 { 0, 1, 3, 2, 4, 5, 7, 6};
 
 // google edge numeration
+//static constexpr int kEdges[12][3] = {
+//    {0, 1, 0}, {2, 3, 0}, {4, 5, 0}, {6, 7, 0},
+//    {0, 2, 1}, {1, 3, 1}, {4, 6, 1}, {5, 7, 1},
+//    {0, 4, 2}, {1, 5, 2}, {2, 6, 2}, {3, 7, 2}
+//};
+
 static const std::array<std::array<int,2>,12> googleEdges =
 {{
   {0,1},

@@ -40,6 +40,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "EdgeHermiteExtractor.h"
 #include "BoundaryStitcher.h"
 #include "ExportVTKBinary.h"
+#include "OctreeTransitionMesher.h"
 #include "THexes.h"
 
 #include <ctime>
@@ -85,7 +86,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define REFINE_TRIS
 
 // threshold parameter for QEF solver which defines smoothness
-#define QEF_THRESHOLD 0.3
+#define QEF_THRESHOLD 0.3 //!!!!!!!
 
 // Box expansion coefficient
 #define EXPAND_COEF 1.1
@@ -246,6 +247,7 @@ int main()
     QEFSolver3D<T> solver;
 
     bool crosses_surface = false;
+    bool allnegative = true;
 
 #if 0 // calculate candidates for every couple of nodes (below)
     std::set<uint32_t> scandidate_tris;
@@ -279,13 +281,25 @@ int main()
         solver.addPlane(sample.point,sample.normal); // there is also a fallback here
 
         crosses_surface = true;
+      } else
+      {
+        if (rnodes[nodes8[e[0]]].data.W > 0.0 || rnodes[nodes8[e[1]]].data.W > 0.0)
+          allnegative = false;
       }
     }
 
-    // change type from raster 3 to cut 4, it is chnaged everywhere, in both
+    // change type from raster 3 to cut 4, it is changed everywhere, in both
     // rcells and ircells
     if (crosses_surface)
+    {
       c.second.data.first = 4;
+    } else
+    {
+      // change type from raster 3 to cut 5 (raster inside), it is changed everywhere, in both
+      // rcells and ircells
+      if (!allnegative)
+        c.second.data.first = 5;
+    }
 
     // store cell in an indexed vector
     ircells.push_back({c.first,c.second});
@@ -327,6 +341,20 @@ int main()
 
     genleaves.push_back(leaf);
   }
+
+#if 1
+//!!!!!!! #ifdef SAVE_DEBUG
+  {
+    TTriangles<OREAL> tris;
+    otree.cellsToTriangles(rcells,4,tris);
+    tris.saveSTL(DEBUG_DIR + "raster cells 4.stl","Octree",true);
+  }
+  {
+    TTriangles<OREAL> tris;
+    otree.cellsToTriangles(rcells,5,tris);
+    tris.saveSTL(DEBUG_DIR + "raster cells 5.stl","Octree",true);
+  }
+#endif
 
   // generator generates dual quads
   std::vector<DualQuadGenerator<T>::DualQuad> quads = DualQuadGenerator<T>::generate(genleaves,
@@ -400,32 +428,200 @@ int main()
   }
 
   // vertices contain : irnodes + dqpoints + anchors added by buildFluidAnchors()
+  // node_to_idx contains numeration for irnodes
   std::vector<TPoint<T>> global_verts;
+
   global_verts.reserve(irnodes.size() * 3);
   for (auto n : irnodes)
   {
     TPoint<T> coord = otree.intToRealCoord(n.first);
     global_verts.push_back(coord);
   }
+
+  // add dq points (unindexed)
   global_verts.insert(global_verts.end(),dqpoints.begin(),dqpoints.end());
 
+  // add anchors (unindexed)
   BoundaryStitcher<T>::buildFluidAnchors(stleaves,global_verts);
 
   std::vector<VolumeCell> out_cells;
   BoundaryStitcher<T>::stitchBoundaryLayer(stleaves,otree,REFINE_MAX,centre_to_idx,out_cells);
 
+
+#if 1 //!!!!!!!
+  {
+    exportVTKBinary(DEBUG_DIR + "boundary.vtk",global_verts,out_cells);
+
+    TTriangles<T> tris;
+    meshToTriangles<T>(global_verts,out_cells,tris);
+    tris.saveSTL(DEBUG_DIR + "boundary.stl","Octree",true);
+  }
+#endif
+
   cout << "Octree : num cells " << otree.numCells() << 
     ", num nodes " << otree.numNodes() << ", background cell size " << cell_size << endl;
+
+  // all octree nodes must be in global_verts
+  for (auto &node : otree.nodes())
+  {
+    // take nodes those which are not in global_verts
+    if (node_to_idx.find(node.first) == node_to_idx.end())
+    {
+      TPoint<T> pos = otree.intToRealCoord(node.first);
+      global_verts.push_back(pos);
+      node_to_idx.insert({node.first,uint32_t(global_verts.size() - 1)});
+    }
+  }
+
+  // apply transition mesher to cells of type 5 (raster inner)
+  for (auto &c : ircells)
+  {
+    if (otree.isLeaf(c.first) && c.second.data.first == 5)
+    {
+      // allocate middle point
+      TPoint<T> coord = otree.intToRealCoord(c.first);
+      global_verts.push_back(coord);
+      node_to_idx.insert({c.first,uint32_t(global_verts.size()) - 1});
+
+      OctreeTransitionMesher<T>::CoarseCellTopology leaf;
+
+      IPosition cell_corners[27];
+      otree.getConformingCoordinates(c.first,cell_corners);
+
+      // basic 8 corners
+      for (int i = 0; i < 8; i++)
+      {
+        uint32_t index = node_to_idx[cell_corners[google_corners[i]]];
+        assert(index >= 0);
+        leaf.corners[i] = index;
+      }
+
+      // just allocated centre
+      leaf.center = uint32_t(global_verts.size()) - 1;
+
+      // hanging/not hanging nodes at the middle of edges
+      for (int i = 0; i < 12; i++)
+      {
+        if (otree.nodeExists(cell_corners[google_edge_mid[i]]))
+        {
+          uint32_t index = node_to_idx[cell_corners[google_edge_mid[i]]];
+          assert(index >= 0);
+          leaf.edge_mid[i] = index;
+        } else
+        {
+          leaf.edge_mid[i] = UINT32_MAX;
+        }
+      }
+
+      // hanging/not hanging nodes at the middle of faces
+      for (int i = 0; i < 6; i++)
+      {
+        if (otree.nodeExists(cell_corners[google_face_mid[i]]))
+        {
+          uint32_t index = node_to_idx[cell_corners[google_face_mid[i]]];
+          assert(index >= 0);
+          leaf.face_mid[i] = index;
+        } else
+        {
+          leaf.face_mid[i] = UINT32_MAX;
+        }
+      }
+
+      OctreeTransitionMesher<T>::decomposeCoarseCell(leaf,out_cells);
+    }
+  }
+
+#if 1 //!!!!!!!
+  {
+    exportVTKBinary(DEBUG_DIR + "boundary 2.vtk",global_verts,out_cells);
+
+    TTriangles<T> tris;
+    meshToTriangles<T>(global_verts,out_cells,tris);
+    tris.saveSTL(DEBUG_DIR + "boundary 2.stl","Octree",true);
+  }
+#endif
+
+  // apply transition mesher to all inner cells
+  for (auto &c : otree.cells())
+  {
+    if (otree.isLeaf(c.first) && c.second.data.first == inindex)
+    {
+      // allocate middle point
+      TPoint<T> coord = otree.intToRealCoord(c.first);
+      global_verts.push_back(coord);
+      node_to_idx.insert({c.first,uint32_t(global_verts.size()) - 1});
+
+      OctreeTransitionMesher<T>::CoarseCellTopology leaf;
+
+      IPosition cell_corners[27];
+      otree.getConformingCoordinates(c.first,cell_corners);
+
+      // basic 8 corners
+      for (int i = 0; i < 8; i++)
+      {
+        uint32_t index = node_to_idx[cell_corners[google_corners[i]]];
+        assert(index >= 0);
+        leaf.corners[i] = index;
+      }
+
+      // just allocated centre
+      leaf.center = uint32_t(global_verts.size()) - 1;
+
+      // hanging/not hanging nodes at the middle of edges
+      for (int i = 0; i < 12; i++)
+      {
+        if (otree.nodeExists(cell_corners[google_edge_mid[i]]))
+        {
+          uint32_t index = node_to_idx[cell_corners[google_edge_mid[i]]];
+          assert(index >= 0);
+          leaf.edge_mid[i] = index;
+        } else
+        {
+          leaf.edge_mid[i] = UINT32_MAX;
+        }
+      }
+
+      // hanging/not hanging nodes at the middle of faces
+      for (int i = 0; i < 6; i++)
+      {
+        if (otree.nodeExists(cell_corners[google_face_mid[i]]))
+        {
+          uint32_t index = node_to_idx[cell_corners[google_face_mid[i]]];
+          assert(index >= 0);
+          leaf.face_mid[i] = index;
+        } else
+        {
+          leaf.face_mid[i] = UINT32_MAX;
+        }
+      }
+
+      OctreeTransitionMesher<T>::decomposeCoarseCell(leaf,out_cells);
+    }
+  }
+
+//for (int i = 0; i < int(global_verts.size()); i++)
+//{
+//  T len = !(global_verts[i]);
+//  if (len < 0.001)
+//  {
+//    int hshshs = 0;
+//  }
+//}
+
+#if 1 //!!!!!!!
+  {
+    exportVTKBinary(DEBUG_DIR + "boundary 3.vtk",global_verts,out_cells);
+
+    TTriangles<T> tris;
+    meshToTriangles<T>(global_verts,out_cells,tris);
+    tris.saveSTL(DEBUG_DIR + "boundary 3.stl","Octree",true);
+  }
+#endif
+
 
   t2 = high_resolution_clock::now();
   auto time_span1 = duration_cast<duration<double>>(t2 - t1);
   cout << "Octree, time " << time_span1.count() << endl; 
-
-#if 1 //!!!!!!!
-  exportVTKBinary(DEBUG_DIR + "boundary.vtk",global_verts,out_cells);
-#endif
-
-
 
 
 

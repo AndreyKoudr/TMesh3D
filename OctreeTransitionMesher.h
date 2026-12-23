@@ -28,55 +28,96 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #pragma once
 
-#include <vector>
-#include <array>
-#include <cmath>
-#include <algorithm>
-
-#include "tpoint.h"
-
-
-/*******************************************************************************
-*******************************************************************************/
-
 #include <array>
 #include <vector>
 #include <cstdint>
 #include <algorithm>
 
-enum class CellType : uint8_t {
-    Hex     = 8, // 8 vertices (bottom 0..3 CCW, top 4..7 CCW)
-    Prism   = 6, // 6 vertices (bottom tri 0..2, top tri 3..5)
-    Pyramid = 5, // 5 vertices (quad base 0..3 CCW, apex 4)
-    Tet     = 4  // 4 vertices (base tri 0..2 CCW, apex 3)
-};
+#include "tpoint.h"
+#include "BoundaryStitcher.h"
 
-struct VolumeCell {
-    CellType type;
-    uint32_t v[8]; // Only first static_cast<int>(type) entries are used
-};
+/*******************************************************************************
+  Google AI :
+  This self-contained module inspects each coarse leaf's 12 edges and 6 faces 
+  for hanging nodes and outputs conforming Hexes, Prisms, Pyramids, and Tets 
+  with consistent outward face winding.
+*******************************************************************************/
 
-// Describes the topological vertices present on a coarse octree cell's boundary.
-// Use your global vertex index map (e.g., hashed by integer octree grid coordinates).
-struct CoarseCellTopology {
-    uint32_t corners[8];        // Standard octree corners: idx = ix | (iy << 1) | (iz << 2)
-    uint32_t center;            // Newly allocated cell-center vertex ID
+/*
+        OLD
+        ---
 
-    // Hanging-node vertex IDs on the 12 edges (UINT32_MAX if edge is NOT split)
-    // Edge order:
-    //  0..3: X-edges (0-1, 2-3, 4-5, 6-7)
-    //  4..7: Y-edges (0-2, 1-3, 4-6, 5-7)
-    // 8..11: Z-edges (0-4, 1-5, 2-6, 3-7)
-    uint32_t edge_mid[12];
+         (7)----------18-----------(6)
+         /|                        /|    
+        / |                       / |    
+      19  |         25           17 |     
+      /   |                     /   |          
+     /   15           23       /    14         
+   (4)-----------16----------(5)    |    
+    |     |                   |     |     
+    |  24 |                   |  22 |    
+    |     |                   |     |
+    |    (3)----------10------|----(2)
+   12    /       21           13   / 
+    |   /                     |   / 
+    |  11          20         |  9
+  Z ^ /Y                      | /
+    |/                        |/
+   (0)->---------8-----------(1)
+      X
 
-    // Hanging-node vertex IDs at the center of the 6 faces (UINT32_MAX if face is NOT split into 4 quads)
-    // Face order: 0=-X, 1=+X, 2=-Y, 3=+Y, 4=-Z, 5=+Z
-    uint32_t face_mid[6];
-};
+        NEW, hanging nodes are edge numbers
+        -----------------------------------
 
-class OctreeTransitionMesher {
+         (6)---------E3------------(7)
+         /|                        /|    
+        / |                       / |    
+      E6  |         F5           E7 |     
+      /   |                     /   |          
+     /   E10          F3       /   E11         
+   (4)----------E2-----------(5)    |    
+    |     |                   |     |     
+    |  F0 |                   |  F1 |    
+    |     |                   |     |
+    |    (2)---------E1-------|----(3)
+   E8    /       F2           E9   / 
+    |   /                     |   / 
+    | E4           F4         |  E5
+  Z ^ /Y                      | /
+    |/                        |/
+   (0)->--------E0-----------(1)
+      X
+*/
+
+// conversion from old to new numeration
+static constexpr uint32_t google_corners[8] =
+{ 0, 1, 3, 2, 4, 5, 7, 6};
+static constexpr uint32_t google_edge_mid[12] =
+{ 8, 10, 16, 18, 11, 9, 19, 17, 12, 13, 15, 14};
+static constexpr uint32_t google_face_mid[6] =
+{ 24, 22, 21, 23, 20, 25};
+
+template <typename T> class OctreeTransitionMesher {
 public:
     static constexpr uint32_t kNone = UINT32_MAX;
+
+    // Describes the topological vertices present on a coarse octree cell's boundary.
+    // Use your global vertex index map (e.g., hashed by integer octree grid coordinates).
+    struct CoarseCellTopology {
+        uint32_t corners[8];        // Standard octree corners: idx = ix | (iy << 1) | (iz << 2)
+        uint32_t center;            // Newly allocated cell-center vertex ID
+
+        // Hanging-node vertex IDs on the 12 edges (UINT32_MAX if edge is NOT split)
+        // Edge order:
+        //  0..3: X-edges (0-1, 2-3, 4-5, 6-7)
+        //  4..7: Y-edges (0-2, 1-3, 4-6, 5-7)
+        // 8..11: Z-edges (0-4, 1-5, 2-6, 3-7)
+        uint32_t edge_mid[12];
+
+        // Hanging-node vertex IDs at the center of the 6 faces (UINT32_MAX if face is NOT split into 4 quads)
+        // Face order: 0=-X, 1=+X, 2=-Y, 3=+Y, 4=-Z, 5=+Z
+        uint32_t face_mid[6];
+    };
 
     // Decomposes a single coarse octree cell into conforming volume elements.
     // If the cell has NO hanging nodes on any edge or face, emits 1 pure Hex.
@@ -117,7 +158,8 @@ public:
             {{0, 1, 5, 4}, { 0,  9,  2,  8}}, // 2: -Y
             {{2, 6, 7, 3}, {10,  3, 11,  1}}, // 3: +Y
             {{0, 2, 3, 1}, { 4,  1,  5,  0}}, // 4: -Z
-            {{4, 5, 7, 6}, { 2, 11,  3, 10}}  // 5: +Z
+            {{4, 5, 7, 6}, { 2,  7,  3,  6}}  // 5: +Z
+// bug {{4, 5, 7, 6}, { 2, 11,  3, 10}}  // 5: +Z
         };
 
         // Case A: Special fast-track Prism template when ONLY ONE pair of opposite edges
@@ -189,6 +231,7 @@ private:
         cell.v[2] = b2;
         cell.v[3] = b3;
         cell.v[4] = apex;
+//v = 0x000001b7a5d7a55c {287233, 486508, 349620, 4294967295, 527906, 4294967295, 4294967295, 4294967295}
         out.push_back(cell);
     }
 

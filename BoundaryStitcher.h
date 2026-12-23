@@ -56,7 +56,7 @@ enum class CellType : uint8_t {
 
 struct VolumeCell {
     CellType type;
-    uint32_t v[8];
+    uint32_t v[8] = {UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX,UINT32_MAX};
 };
 
 template <typename T> class BoundaryStitcher {
@@ -94,9 +94,18 @@ public:
                 }
             }
 
+#if 1 // Fix for flat pyramids
+            // Inside buildFluidAnchors():
+            TPoint<T> fluid_avg = sum * (1.0 / static_cast<double>(fluid_count));
+            const TPoint<T>& qef_pos = global_verts[leaf.qef_vertex_id];
+
+            // Blend 30% toward the QEF vertex so the anchor NEVER lies coplanar on an outer octree face
+            TPoint<T> anchor_pos = fluid_avg * 0.70 + qef_pos * 0.30;
+#else
             TPoint<T> anchor_pos = (fluid_count > 0)
                 ? sum * (1.0 / static_cast<T>(fluid_count))
                 : (leaf.min_pt + leaf.max_pt) * 0.5;
+#endif
 
             leaf.fluid_anchor_id = static_cast<uint32_t>(global_verts.size());
             global_verts.push_back(anchor_pos);

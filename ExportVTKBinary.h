@@ -36,6 +36,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "tpoint.h"
 #include "BoundaryStitcher.h"
+#include "TTriangles.h"
 
 
 /*******************************************************************************
@@ -97,4 +98,143 @@ template <typename T> bool exportVTKBinary(const std::string& filename,
     }
 
     return out.good();
+}
+
+/**
+        Google  
+                           6-----------------7 
+                          /|                /|    
+                         / |               / |     
+                        /  |              /  |          
+                       4-----------------5   |   
+       Z               |   |             |   |     
+                       |   |             |   |    
+       |    Y          |   |             |   |
+       |               |   2-----------------3 
+       |  /            |  /              |  / 
+       | /             | /               | / 
+       |/              |/                |/
+       *------ X       0-----------------1
+
+        Actual
+
+                           7-----------------6 
+                          /|                /|    
+                         / |               / |     
+                        /  |              /  |          
+                       4-----------------5   |   
+       Z               |   |             |   |     
+                       |   |             |   |    
+       |    Y          |   |             |   |
+       |               |   3-----------------2 
+       |  /            |  /              |  / 
+       | /             | /               | / 
+       |/              |/                |/
+       *------ X       0-----------------1
+
+*/
+
+static constexpr uint32_t google_hex_tris[12][3] =
+{
+#if 1
+  {3,0,4},{3,4,7},{1,2,6},{1,6,5},
+  {0,1,5},{0,5,4},{2,3,7},{2,7,6},
+  {3,2,1},{3,1,0},{4,5,6},{4,6,7}
+#else
+  {2,0,4},{2,4,6},{1,3,7},{1,7,5},
+  {0,1,5},{0,5,4},{3,2,6},{3,6,7},
+  {2,3,1},{2,1,0},{4,5,7},{4,7,6}
+#endif
+};
+
+/*
+  Base (b0, b1, b2) is CCW viewed from outside; apex points inward -> positive Jacobian
+
+                *3
+
+    
+
+                *1    
+               base
+          *0         *2
+*/
+
+static constexpr uint32_t google_tetra_tris[4][3] =
+{
+  {0,1,2},{0,2,3},{2,1,3},{1,0,3}
+};
+
+/*
+  Base (b0, b1, b2, b3) is CCW viewed from outside; apex points inward -> positive Jacobian
+
+                     *4
+
+    
+
+                *1         *2
+                  base
+          *0          *3
+*/
+
+static constexpr uint32_t google_pyramid_tris[6][3] =
+{
+  {0,1,3},{1,2,3},{0,3,4},{3,2,4},{2,1,4},{1,0,4}
+};
+
+/*
+                *5        
+               base
+          *3          *4
+
+
+
+
+                *1         
+               base
+          *0          *2
+*/
+
+static constexpr uint32_t google_prism_tris[8][3] =
+{
+  {0,1,2},{3,4,5},
+  {0,2,3},{0,4,3},
+  {2,1,4},{1,5,4},
+  {1,0,3},{1,3,5},
+};
+
+template <typename T> void meshToTriangles(const std::vector<TPoint<T>>& vertices,
+  const std::vector<VolumeCell>& cells, TTriangles<T>& tris)
+{
+  for (auto &c : cells)
+  {
+    if (c.type == CellType::Hex)
+    {
+      for (int i = 0; i < 12; i++)
+      {
+        tris.addTri(vertices[c.v[google_hex_tris[i][0]]],vertices[c.v[google_hex_tris[i][1]]],
+          vertices[c.v[google_hex_tris[i][2]]],0.0);
+      }
+    } else if (c.type == CellType::Prism) // no prisms generated
+    {
+      for (int i = 0; i < 8; i++)
+      {
+        tris.addTri(vertices[c.v[google_prism_tris[i][0]]],vertices[c.v[google_prism_tris[i][1]]],
+          vertices[c.v[google_prism_tris[i][2]]],0.0);
+      }
+    } else if (c.type == CellType::Pyramid)
+    {
+      for (int i = 0; i < 6; i++)
+      {
+        tris.addTri(vertices[c.v[google_pyramid_tris[i][0]]],vertices[c.v[google_pyramid_tris[i][1]]],
+          vertices[c.v[google_pyramid_tris[i][2]]],0.0);
+      }
+    } else if (c.type == CellType::Tet)
+    {
+      for (int i = 0; i < 4; i++)
+      {
+        tris.addTri(vertices[c.v[google_tetra_tris[i][0]]],vertices[c.v[google_tetra_tris[i][1]]],
+          vertices[c.v[google_tetra_tris[i][2]]],0.0);
+      }
+    } 
+  }
 }
